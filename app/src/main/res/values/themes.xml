@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Texter" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#C2049A</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#FFD8EC</item>
+        <item name="colorOnPrimaryContainer">#3D0030</item>
+        <item name="colorSecondary">#725766</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#FDD9EA</item>
+        <item name="colorOnSecondaryContainer">#2A1522</item>
+    </style>
+</resources>

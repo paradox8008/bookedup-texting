@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#C2049A</color>
+    <color name="launcher_bg">#C2049A</color>
+    <color name="status_ok">#1E8E3E</color>
+    <color name="status_warn">#B26A00</color>
+</resources>

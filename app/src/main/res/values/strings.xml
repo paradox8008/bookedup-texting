@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BookedUp Texting</string>
+
+    <!-- Guided setup -->
+    <string name="guide_title_business">Turn on texting for %1$s</string>
+    <string name="guide_title">Turn on texting</string>
+    <string name="guide_intro">BookedUp will send your appointment texts from this phone, as regular texts from your number. Just a few taps:</string>
+    <string name="step1_title">Allow texts</string>
+    <string name="step1_desc">So BookedUp can send your appointment texts. Nothing else is sent.</string>
+    <string name="step2_title">Allow notifications</string>
+    <string name="step2_desc">Shows a small notification while texting is on, and tells you if something needs your attention.</string>
+    <string name="step3_title">Keep running</string>
+    <string name="step3_desc">So your texts still go out on time while the phone is asleep in your pocket.</string>
+    <string name="step_code_title">Connect to BookedUp</string>
+    <string name="step_code_desc">In BookedUp, go to More → BookedUp Online → Automatic texts and type the 6-digit code you see there.</string>
+    <string name="step_code_connected">Connected to %1$s</string>
+    <string name="allow">Allow</string>
+    <string name="check_mark" translatable="false">✓</string>
+    <string name="skip">Skip for now</string>
+    <string name="connect">Connect</string>
+    <string name="connecting">Connecting…</string>
+    <string name="code_label">6-digit code</string>
+    <string name="code_invalid">Type the 6 numbers from BookedUp.</string>
+    <string name="pair_bad_code">That code didn\'t work. Codes only last a few minutes, so get a fresh one in BookedUp and try again.</string>
+    <string name="pair_too_many">Too many tries. Wait a few minutes, then try again.</string>
+    <string name="pair_network">Can\'t reach BookedUp. Check your internet connection and try again.</string>
+    <string name="pair_server_error">BookedUp had a problem connecting. Please try again in a minute.</string>
+    <string name="disconnected_by_server">Disconnected — connect again from BookedUp.</string>
+    <string name="disconnected_here">Texting is off on this phone. To turn it back on, open BookedUp → More → BookedUp Online → Automatic texts.</string>
+    <string name="other_server_title">Unusual server</string>
+    <string name="other_server_msg">This link connects to %1$s, not BookedUp\'s usual server. Only continue if you trust it.</string>
+    <string name="other_server_button">Connect to %1$s</string>
+    <string name="link_bad">That BookedUp link didn\'t work. Try again from BookedUp.</string>
+    <string name="your_business">your business</string>
+
+    <!-- Done -->
+    <string name="done_title">Texting is on.</string>
+    <string name="done_msg">You can go back to BookedUp.</string>
+    <string name="back_to_bookedup">Back to BookedUp</string>
+    <string name="see_status">See texting status</string>
+
+    <!-- Permission help -->
+    <string name="sms_denied_title">Texting is still blocked</string>
+    <string name="sms_denied_msg_restricted">Follow the steps in the “Heads up” box: tap Open settings, then ⋮ → Allow restricted settings, then come back and tap Allow texts again.\n\nIf Android doesn\'t ask again, in Settings tap Permissions → SMS → Allow.</string>
+    <string name="sms_denied_msg">To turn it on: tap Open settings, then Permissions → SMS → Allow.</string>
+    <string name="open_settings">Open settings</string>
+
+    <!-- "Heads up" card before Allow texts, and "What this app can and can't do" -->
+    <string name="warn_title">Heads up: Android will show a warning</string>
+    <string name="warn_intro">When you tap Allow texts, Android says the app was denied access and that this permission “can put your personal and financial info at risk.” You\'ll see this for any app that isn\'t from the Play Store. Here\'s why, and what this app does.</string>
+    <string name="warn_why"><b>Why Android warns you:</b> scam apps sometimes get people to install them from a link and then read the security codes banks send by text. So Android blocks texting for every app installed outside an app store until you unlock it yourself.</string>
+    <string name="info_does"><b>What BookedUp Texting does:</b> it sends the appointment texts BookedUp gives it, from your number, to clients who agreed to get texts. That\'s all.</string>
+    <string name="info_cant"><b>What it can\'t do:</b> read your texts, see your contacts, photos, accounts or other apps, or anything else on your phone. It only asks Android for permission to send texts. (Settings lists it under “SMS” because Android groups all texting together.)</string>
+    <string name="info_play"><b>Why it\'s not in the Play Store:</b> Google doesn\'t allow apps there to send texts by themselves, so this one part comes straight from us, Paradox Data Systems, the makers of BookedUp.</string>
+    <string name="warn_unlock"><b>To unlock it (one time):</b>\n1. Tap Allow texts and close the warning.\n2. Tap Open settings below.\n3. Tap ⋮ at the top right, then Allow restricted settings, and confirm with your PIN or fingerprint.\n4. Come back here and tap Allow texts again.</string>
+    <string name="info_title">What this app can and can\'t do</string>
+    <string name="bullet" translatable="false">•</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Status -->
+    <string name="status_ok">Connected · last checked %1$s</string>
+    <string name="status_checking">Connected · checking…</string>
+    <string name="status_unreachable">Can\'t reach BookedUp — will keep trying</string>
+    <string name="status_rate_limited">BookedUp asked us to slow down — will try again in a few minutes</string>
+    <string name="status_paused">Paused — new texts will wait in BookedUp until you turn sending back on</string>
+    <string name="just_now">just now</string>
+    <string name="sent_today_label">texts sent today</string>
+    <string name="check_now">Check now</string>
+    <string name="checking_toast">Checking BookedUp for new texts…</string>
+    <string name="pause_sending">Pause sending</string>
+    <string name="sim_label">Send texts from</string>
+    <string name="sim_default">The phone\'s usual texting SIM</string>
+    <string name="sim_chosen">The SIM you picked</string>
+    <string name="sim_slot">SIM %1$d</string>
+    <string name="sim_pick_title">Send texts from</string>
+    <string name="recent_texts">Recent texts</string>
+    <string name="no_texts_yet">No texts sent yet. They\'ll show up here.</string>
+    <string name="phone_ending">•••• %1$s</string>
+    <string name="phone_unknown">••••</string>
+    <string name="disconnect">Turn off texting</string>
+    <string name="disconnect_title">Turn off texting on this phone?</string>
+    <string name="disconnect_msg">BookedUp will stop sending automatic texts through this phone until you turn it back on from BookedUp.</string>
+    <string name="disconnect_confirm">Turn off</string>
+    <string name="update_title">Update available</string>
+    <string name="update_msg">Version %1$s is ready. Tap to download it.</string>
+    <string name="attention_sms">Texting permission is off, so no texts can go out.</string>
+    <string name="attention_notifications">Notifications are off, so you won\'t hear about problems.</string>
+    <string name="attention_battery">Android may put BookedUp Texting to sleep, which can delay your texts.</string>
+    <string name="fix">Fix</string>
+    <string name="version_footer">BookedUp Texting %1$s</string>
+    <string name="cant_open">Couldn\'t open that on this phone.</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">Texting is on</string>
+    <string name="channel_running_desc">The quiet notification shown while BookedUp Texting is on.</string>
+    <string name="channel_alerts">Problems</string>
+    <string name="channel_alerts_desc">Tells you when BookedUp Texting needs your attention.</string>
+    <string name="notif_running_title">BookedUp Texting is on</string>
+    <string name="notif_disconnected_title">BookedUp Texting is off</string>
+    <string name="notif_disconnected_text">Turn it back on from BookedUp to keep sending texts.</string>
+</resources>

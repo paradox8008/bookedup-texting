@@ -1,0 +1,21 @@
+# Build output
+.gradle/
+build/
+/app/build/
+/dist/
+local.properties
+*.apk
+*.aab
+
+# Signing material must never be committed
+*.jks
+*.keystore
+keystore.properties
+texter-signing/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/
+.kotlin/
