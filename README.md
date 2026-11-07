@@ -16,6 +16,14 @@ icon**.
 - minSdk 26 (Android 8.0), target/compile SDK 37
 - Dependencies: AndroidX core, appcompat, lifecycle, WorkManager, Material Components, kotlinx-coroutines
 
+## Safety scan
+
+BookedUp Texting 1.2.2 (`BookedUp-Texting-1.2.2.apk`, SHA-256
+`59bee5a8852191fafc49106bba1d7608e408feddc92a29aa963ddacdf9739ad3`) was scanned by VirusTotal on
+November 7, 2026: **0 of 63 security vendors flagged it.** Report: https://www.virustotal.com/gui/file/59bee5a8852191fafc49106bba1d7608e408feddc92a29aa963ddacdf9739ad3
+
+To check that your copy is the same file, compare its SHA-256 with the one above.
+
 ## Thanks
 
 Special thanks to **capcom6**, the creator of
