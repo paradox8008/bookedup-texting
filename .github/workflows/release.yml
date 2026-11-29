@@ -1,0 +1,96 @@
+# BookedUp Texting: every push to main runs the unit tests. When gradle.properties has a higher texterVersionCode
+# than the version BookedUp is handing out, it also builds the signed APK, has VirusTotal scan it, and only if no
+# security vendor flags it, publishes it to https://app.paradoxdatasystems.com/texter/ (phones then offer the update).
+# The release notes shown to users come from RELEASE_NOTES.txt.
+# Secrets: TEXTER_KEYSTORE_B64 (release.jks, base64), TEXTER_KEYSTORE_PROPERTIES (keystore.properties),
+#          VIRUSTOTAL_API_KEY, LIGHTSAIL_SSH_KEY.
+name: Test and release
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+concurrency:
+  group: release-texter
+  cancel-in-progress: false
+env:
+  SIGNING_CERT_SHA256: ba8e515ef2aef273f7452c0c5fb562eef3d8032e7d5f83f854f2e636e8b5a8e3
+  SERVER: admin@3.18.75.220
+  HOSTKEY: 3.18.75.220 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA0IciiHarcmpTREXbRKkIIQ9bc0OWZx8M8HLe8hCS66
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - run: ./gradlew --no-daemon testDebugUnitTest
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: New version?
+        id: ver
+        run: |
+          mine=$(grep '^texterVersionCode=' gradle.properties | cut -d= -f2)
+          live=$(curl -fsS https://app.paradoxdatasystems.com/texter/latest.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+          echo "this=$mine live=$live"
+          if [ "$mine" -gt "$live" ]; then echo "release=yes" >> "$GITHUB_OUTPUT"; else echo "Nothing to release (version $mine is already live or older)." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/setup-java@v5
+        if: steps.ver.outputs.release == 'yes'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.ver.outputs.release == 'yes'
+      - name: Build the signed APK
+        if: steps.ver.outputs.release == 'yes'
+        env:
+          KS_B64: ${{ secrets.TEXTER_KEYSTORE_B64 }}
+          KS_PROPS: ${{ secrets.TEXTER_KEYSTORE_PROPERTIES }}
+        run: |
+          d="$RUNNER_TEMP/texter-signing"; mkdir -p "$d"
+          printf '%s' "$KS_B64" | tr -d '\r\n \t' | base64 -d > "$d/release.jks"
+          printf '%s\n' "$KS_PROPS" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r' > "$d/keystore.properties"
+          TEXTER_SIGNING="$d/keystore.properties" ./gradlew --no-daemon dist -PreleaseNotes="$(tr -d '\r' < RELEASE_NOTES.txt | head -c 400)"
+          rm -rf "$d"
+          apk=$(ls dist/BookedUp-Texter-*.apk | tail -1)
+          signer=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          cert=$($signer verify --print-certs "$apk" | grep 'SHA-256 digest' | head -1 | awk '{print $NF}')
+          if [ "$cert" != "$SIGNING_CERT_SHA256" ]; then echo "::error::Signed with the wrong key ($cert)"; exit 1; fi
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "SHA=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: VirusTotal scan (must be clean to publish)
+        if: steps.ver.outputs.release == 'yes'
+        env:
+          VT: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          id=$(curl -fsS -H "x-apikey: $VT" -F "file=@$APK" https://www.virustotal.com/api/v3/files | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
+          for i in $(seq 1 60); do
+            sleep 20
+            r=$(curl -fsS -H "x-apikey: $VT" "https://www.virustotal.com/api/v3/analyses/$id")
+            st=$(printf '%s' "$r" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["attributes"]["status"])')
+            [ "$st" = "completed" ] && break
+          done
+          read mal sus und <<<$(printf '%s' "$r" | python3 -c 'import json,sys; s=json.load(sys.stdin)["data"]["attributes"]["stats"]; print(s.get("malicious",0), s.get("suspicious",0), s.get("undetected",0))')
+          echo "VirusTotal: malicious=$mal suspicious=$sus undetected=$und  https://www.virustotal.com/gui/file/$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$st" != "completed" ]; then echo "::error::VirusTotal didn't finish in time; not publishing."; exit 1; fi
+          if [ "$mal" != "0" ] || [ "$sus" != "0" ]; then echo "::error::VirusTotal flagged the APK; not publishing."; exit 1; fi
+      - name: Publish to BookedUp
+        if: steps.ver.outputs.release == 'yes'
+        env:
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_bookedup && chmod 600 ~/.ssh/id_bookedup
+          echo "$HOSTKEY" > ~/.ssh/known_hosts
+          o="-i $HOME/.ssh/id_bookedup -o BatchMode=yes"
+          scp $o "$APK" $SERVER:bookedup/web/texter/BookedUp-Texter.apk.new
+          scp $o dist/latest.json $SERVER:bookedup/web/texter/latest.json.new
+          ssh $o $SERVER 'cd ~/bookedup/web/texter && cp BookedUp-Texter.apk BookedUp-Texter.apk.prev 2>/dev/null; mv BookedUp-Texter.apk.new BookedUp-Texter.apk && mv latest.json.new latest.json && cat latest.json'
+          echo "Published $(basename "$APK") ($SHA)" >> "$GITHUB_STEP_SUMMARY"
