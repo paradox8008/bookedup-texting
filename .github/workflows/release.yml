@@ -13,6 +13,11 @@ on:
     branches: [main]
     paths-ignore: ["**.md"]
   workflow_dispatch:
+    inputs:
+      test_signing:
+        description: "Only build and check the signature (nothing is parked or published)"
+        type: boolean
+        default: true
 concurrency:
   group: release-texter
   cancel-in-progress: false
@@ -43,7 +48,8 @@ jobs:
           mine=$(grep '^texterVersionCode=' gradle.properties | cut -d= -f2)
           live=$(curl -fsS https://app.paradoxdatasystems.com/texter/latest.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
           echo "this=$mine live=$live"
-          if [ "$mine" -gt "$live" ]; then echo "release=yes" >> "$GITHUB_OUTPUT"; else echo "Nothing to release (version $mine is already live or older)." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "${{ inputs.test_signing }}" = "true" ]; then echo "release=yes" >> "$GITHUB_OUTPUT"; echo "dry=yes" >> "$GITHUB_OUTPUT"
+          elif [ "$mine" -gt "$live" ]; then echo "release=yes" >> "$GITHUB_OUTPUT"; else echo "Nothing to release (version $mine is already live or older)." >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/setup-java@v5
         if: steps.ver.outputs.release == 'yes'
         with:
@@ -68,8 +74,11 @@ jobs:
           if [ "$cert" != "$SIGNING_CERT_SHA256" ]; then echo "::error::Signed with the wrong key ($cert)"; exit 1; fi
           echo "APK=$apk" >> "$GITHUB_ENV"
           echo "SHA=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Signing test only
+        if: steps.ver.outputs.dry == 'yes'
+        run: echo "Signing test passed ($APK, $SHA). Nothing parked or published." >> "$GITHUB_STEP_SUMMARY"
       - name: Park it on the server (not published yet)
-        if: steps.ver.outputs.release == 'yes'
+        if: steps.ver.outputs.release == 'yes' && steps.ver.outputs.dry != 'yes'
         env:
           SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
         run: |
