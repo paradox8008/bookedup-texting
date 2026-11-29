@@ -18,9 +18,8 @@ icon**.
 
 ## Safety scan
 
-BookedUp Texting 1.3.0 (`BookedUp-Texter.apk`, SHA-256
-`58c9c4d2bdb75d1e0555ee0d4bb186bc1f46b5abfc296409485760aab1f14288`) was scanned by VirusTotal on
-November 29, 2026: **no security vendor flagged it.** Report: https://www.virustotal.com/gui/file/58c9c4d2bdb75d1e0555ee0d4bb186bc1f46b5abfc296409485760aab1f14288
+Every release is scanned by VirusTotal before it is published, and only goes out if no security vendor flags it.
+Report for the version BookedUp currently hands out: https://app.paradoxdatasystems.com/texter/scan
 
 To check that your copy is the same file, compare its SHA-256 with the one above.
 
