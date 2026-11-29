@@ -1,9 +1,12 @@
 # BookedUp Texting: every push to main runs the unit tests. When gradle.properties has a higher texterVersionCode
-# than the version BookedUp is handing out, it also builds the signed APK, has VirusTotal scan it, and only if no
-# security vendor flags it, publishes it to https://app.paradoxdatasystems.com/texter/ (phones then offer the update).
-# The release notes shown to users come from RELEASE_NOTES.txt.
+# than the version BookedUp is handing out, it also builds the signed APK (checked against our signing certificate)
+# and parks it on the server UNPUBLISHED at https://app.paradoxdatasystems.com/texter/next.apk. A person (John, in a
+# chat with Claude) then has VirusTotal scan that file on its website and publishes it with
+# ~/bookedup/deploy/texter-publish.sh on the server. (VirusTotal's free API may not be used for business
+# workflows, so the scan is not automated; John decided Nov 29 2026.)
+# Release notes shown to users come from RELEASE_NOTES.txt.
 # Secrets: TEXTER_KEYSTORE_B64 (release.jks, base64), TEXTER_KEYSTORE_PROPERTIES (keystore.properties),
-#          VIRUSTOTAL_API_KEY, LIGHTSAIL_SSH_KEY.
+#          LIGHTSAIL_SSH_KEY.
 name: Test and release
 on:
   push:
@@ -65,23 +68,7 @@ jobs:
           if [ "$cert" != "$SIGNING_CERT_SHA256" ]; then echo "::error::Signed with the wrong key ($cert)"; exit 1; fi
           echo "APK=$apk" >> "$GITHUB_ENV"
           echo "SHA=$(sha256sum "$apk" | cut -d' ' -f1)" >> "$GITHUB_ENV"
-      - name: VirusTotal scan (must be clean to publish)
-        if: steps.ver.outputs.release == 'yes'
-        env:
-          VT: ${{ secrets.VIRUSTOTAL_API_KEY }}
-        run: |
-          id=$(curl -fsS -H "x-apikey: $VT" -F "file=@$APK" https://www.virustotal.com/api/v3/files | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
-          for i in $(seq 1 60); do
-            sleep 20
-            r=$(curl -fsS -H "x-apikey: $VT" "https://www.virustotal.com/api/v3/analyses/$id")
-            st=$(printf '%s' "$r" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["attributes"]["status"])')
-            [ "$st" = "completed" ] && break
-          done
-          read mal sus und <<<$(printf '%s' "$r" | python3 -c 'import json,sys; s=json.load(sys.stdin)["data"]["attributes"]["stats"]; print(s.get("malicious",0), s.get("suspicious",0), s.get("undetected",0))')
-          echo "VirusTotal: malicious=$mal suspicious=$sus undetected=$und  https://www.virustotal.com/gui/file/$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$st" != "completed" ]; then echo "::error::VirusTotal didn't finish in time; not publishing."; exit 1; fi
-          if [ "$mal" != "0" ] || [ "$sus" != "0" ]; then echo "::error::VirusTotal flagged the APK; not publishing."; exit 1; fi
-      - name: Publish to BookedUp
+      - name: Park it on the server (not published yet)
         if: steps.ver.outputs.release == 'yes'
         env:
           SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
@@ -90,7 +77,11 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_bookedup && chmod 600 ~/.ssh/id_bookedup
           echo "$HOSTKEY" > ~/.ssh/known_hosts
           o="-i $HOME/.ssh/id_bookedup -o BatchMode=yes"
-          scp $o "$APK" $SERVER:bookedup/web/texter/BookedUp-Texter.apk.new
-          scp $o dist/latest.json $SERVER:bookedup/web/texter/latest.json.new
-          ssh $o $SERVER 'cd ~/bookedup/web/texter && cp BookedUp-Texter.apk BookedUp-Texter.apk.prev 2>/dev/null; mv BookedUp-Texter.apk.new BookedUp-Texter.apk && mv latest.json.new latest.json && cat latest.json'
-          echo "Published $(basename "$APK") ($SHA)" >> "$GITHUB_STEP_SUMMARY"
+          ssh $o $SERVER 'mkdir -p ~/bookedup/web/texter/next'
+          scp $o "$APK" $SERVER:bookedup/web/texter/next/BookedUp-Texter.apk
+          scp $o dist/latest.json $SERVER:bookedup/web/texter/next/latest.json
+          {
+            echo "Built $(basename "$APK") and parked it on the server, not published yet."
+            echo "SHA-256: $SHA"
+            echo "Next: scan https://app.paradoxdatasystems.com/texter/next.apk on VirusTotal's website, then run deploy/texter-publish.sh on the server."
+          } >> "$GITHUB_STEP_SUMMARY"
