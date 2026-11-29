@@ -166,4 +166,40 @@ class ProtocolTest {
         assertFalse(Protocol.isDefaultServer("https://app.paradoxdatasystems.com/other"))
         assertFalse(Protocol.isDefaultServer("https://example.com"))
     }
+
+    // ---- the business's look (Nov 28 2026)
+
+    private val lookJson = """{"mode":"dark","accent":"#e63946","on_accent":"#FFFFFF","accent_text":"#E63946",
+        "bg":"#121212","surface":"#1E1E1E","ink":"#EDE6D6","muted":"#A39E94","border":"#2E2E2E","tint":"#2A1C1D",
+        "tint_ink":"#FFB3B8","font":"bebas","font_upper":true,
+        "font_url":"https://app.paradoxdatasystems.com/static/fonts/bebas.ttf"}"""
+
+    @Test fun outboxCarriesTheLook() {
+        val o = Protocol.parseOutbox("""{"messages":[],"look":$lookJson}""")
+        assertTrue(o.hasLook)
+        val l = o.look!!
+        assertTrue(l.dark && l.fontUpper)
+        assertEquals("#E63946", l.accent)
+        assertEquals("bebas", l.font)
+        assertEquals(l, Protocol.parseLookJson(l.toJson()))
+    }
+
+    @Test fun nullLookMeansTheAppsOwnColours() {
+        val o = Protocol.parseOutbox("""{"messages":[],"look":null}""")
+        assertTrue(o.hasLook)
+        assertNull(o.look)
+        assertFalse(Protocol.parseOutbox("""{"messages":[]}""").hasLook)
+    }
+
+    @Test fun badLookIsIgnored() {
+        assertNull(Protocol.parseLook(JSONObject(lookJson.replace("#e63946", "red"))))
+        val noUrl = Protocol.parseLook(JSONObject(lookJson.replace("https://app", "http://app")))!!
+        assertEquals("", noUrl.fontUrl)
+        assertEquals("", Protocol.parseLook(JSONObject(lookJson.replace("bebas\",", "../x\",")))!!.font)
+    }
+
+    @Test fun pairingCarriesTheLook() {
+        val p = Protocol.parsePairing("""{"key":"k","business":"Ink","server":"https://app.paradoxdatasystems.com","look":$lookJson}""", "https://x.com")
+        assertEquals("bebas", p.look!!.font)
+    }
 }

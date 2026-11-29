@@ -22,6 +22,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -75,10 +76,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == Store.K_LOOK && store.look?.toJson() != shownLook) {
+            recreate()   // the owner changed their look in BookedUp
+            return@OnSharedPreferenceChangeListener
+        }
         ticker.removeCallbacks(renderSoon)
         ticker.postDelayed(renderSoon, 100)
     }
+    private var painter: LookPainter? = null
+    private var shownLook: String? = null
     private val renderSoon = Runnable { render() }
 
     // ------------------------------------------------------------ permission launchers
@@ -94,7 +101,7 @@ class MainActivity : AppCompatActivity() {
                 .setMessage(if (restrictedSettings) R.string.sms_denied_msg_restricted else R.string.sms_denied_msg)
                 .setPositiveButton(R.string.open_settings) { _, _ -> openAppSettings() }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .show().also(::paintDialog)
         }
         render()
     }
@@ -115,10 +122,22 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------ lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The business's look from BookedUp (light or dark, colours, heading font); none = the app's own pink.
+        val look = store.look
+        shownLook = look?.toJson()
+        if (look != null) {
+            delegate.localNightMode =
+                if (look.dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        painter = look?.let { LookPainter(this, it) }
+        painter?.let {
+            window.decorView.setBackgroundColor(it.bg)
+            it.paint(b.root)
+        }
 
         val pad = intArrayOf(b.scroll.paddingLeft, b.scroll.paddingTop, b.scroll.paddingRight, b.scroll.paddingBottom)
         ViewCompat.setOnApplyWindowInsetsListener(b.scroll) { v, insets ->
@@ -238,7 +257,7 @@ class MainActivity : AppCompatActivity() {
         if (p == null) {
             linkHandled = true
             if (fresh) MaterialAlertDialogBuilder(this).setMessage(R.string.link_bad)
-                .setPositiveButton(android.R.string.ok, null).show()
+                .setPositiveButton(android.R.string.ok, null).show().also(::paintDialog)
             if (!store.isConnected) startGuide()
             return
         }
@@ -417,11 +436,13 @@ class MainActivity : AppCompatActivity() {
         if (done) {
             badge.setText(R.string.check_mark)
             badge.setBackgroundResource(R.drawable.badge_done)
-            badge.setTextColor(themeColor(com.google.android.material.R.attr.colorOnPrimary))
+            badge.setTextColor(painter?.onAccentColor ?: themeColor(com.google.android.material.R.attr.colorOnPrimary))
+            painter?.let { badge.backgroundTintList = ColorStateList.valueOf(it.accentColor) }
         } else {
             badge.text = NumberFormat.getIntegerInstance().format(number)
             badge.setBackgroundResource(R.drawable.badge_todo)
-            badge.setTextColor(themeColor(androidx.appcompat.R.attr.colorPrimary))
+            badge.setTextColor(painter?.accentTextColor ?: themeColor(androidx.appcompat.R.attr.colorPrimary))
+            painter?.let { badge.backgroundTintList = ColorStateList.valueOf(it.accentColor) }
         }
     }
 
@@ -474,7 +495,7 @@ class MainActivity : AppCompatActivity() {
                     render()
                 }
                 .setNegativeButton(R.string.cancel, null)
-                .show()
+                .show().also(::paintDialog)
         }
         b.updateCard.setOnClickListener {
             store.availableUpdate()?.let { (_, url) -> safeStart(Intent(Intent.ACTION_VIEW, url.toUri())) }
@@ -498,7 +519,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.info_title)
             .setView(v.root)
             .setPositiveButton(android.R.string.ok, null)
-            .show()
+            .show().also(::paintDialog)
     }
 
     private fun showSimPicker() {
@@ -519,7 +540,7 @@ class MainActivity : AppCompatActivity() {
                 render()
             }
             .setNegativeButton(R.string.cancel, null)
-            .show()
+            .show().also(::paintDialog)
     }
 
     private fun renderStatus() {
@@ -590,6 +611,8 @@ class MainActivity : AppCompatActivity() {
             row.preview.isVisible = e.preview.isNotEmpty()
             row.error.isVisible = !e.ok
             row.error.text = e.error
+            painter?.paint(row.root)
+            row.mark.setTextColor(if (e.ok) okColor else errColor)
             list.addView(row.root)
         }
     }
@@ -622,6 +645,12 @@ class MainActivity : AppCompatActivity() {
         var flags = DateUtils.FORMAT_SHOW_TIME
         if (!DateUtils.isToday(at)) flags = flags or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
         return DateUtils.formatDateTime(this, at, flags)
+    }
+
+    /** Dialogs get the business's look too. */
+    private fun paintDialog(d: androidx.appcompat.app.AlertDialog) {
+        val p = painter ?: return
+        d.window?.decorView?.let { p.paint(it) }
     }
 
     private fun themeColor(attr: Int): Int {

@@ -34,6 +34,7 @@ class Store private constructor(context: Context) {
             putString(K_SERVER, p.server)
             putString(K_KEY, p.key)
             putString(K_BUSINESS, p.business)
+            putString(K_LOOK, p.look?.toJson())   // a link pairing has none yet: the first check brings it
             putBoolean(K_DISCONNECTED, false)
             putString(K_STATUS, Status.NEW.name)
             putString(K_NOTE, null)
@@ -43,6 +44,14 @@ class Store private constructor(context: Context) {
             // Results meant for an earlier connection can't be reported with the new key.
             putString(K_QUEUE, null)
         }
+    }
+
+    /** The business's look (null = the app's own colours). Saved as JSON; see [Protocol.Look]. */
+    val look: Protocol.Look? get() = Protocol.parseLookJson(prefs.getString(K_LOOK, null))
+
+    fun setLook(look: Protocol.Look?) {
+        val json = look?.toJson()
+        if (json != prefs.getString(K_LOOK, null)) prefs.edit { putString(K_LOOK, json) }
     }
 
     /** Same key re-sent by BookedUp: keep everything, just refresh the business name. */
@@ -222,6 +231,7 @@ class Store private constructor(context: Context) {
         const val K_SERVER = "server"
         const val K_KEY = "key"
         const val K_BUSINESS = "business"
+        const val K_LOOK = "look"
         const val K_DISCONNECTED = "disconnected_by_server"
         const val K_PAUSED = "paused"
         const val K_SIM = "sim_sub_id"

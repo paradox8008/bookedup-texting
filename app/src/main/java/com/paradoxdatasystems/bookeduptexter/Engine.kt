@@ -81,6 +81,10 @@ object Engine {
         when (val r = Api.outbox(store.server, key)) {
             is Api.Result.Ok -> {
                 store.markOk(System.currentTimeMillis(), r.value.note)
+                if (r.value.hasLook) {
+                    store.setLook(r.value.look)
+                    r.value.look?.let { Fonts.ensure(context, it, store.server) }
+                }
                 for (id in r.value.invalidIds) {
                     if (!store.alreadySent(id, System.currentTimeMillis())) {
                         store.recordUnsent(id, SmsErrors.BAD_MESSAGE, System.currentTimeMillis())

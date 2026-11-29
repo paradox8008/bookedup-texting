@@ -56,7 +56,7 @@ object Notifications {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setColor(ContextCompat.getColor(context, R.color.brand))
+            .setColor(brandColor(context))
             .build()
     }
 
@@ -68,7 +68,7 @@ object Notifications {
             .setContentText(context.getString(R.string.notif_disconnected_text))
             .setContentIntent(openApp(context))
             .setAutoCancel(true)
-            .setColor(ContextCompat.getColor(context, R.color.brand))
+            .setColor(brandColor(context))
             .build()
         try {
             NotificationManagerCompat.from(context).notify(ID_DISCONNECTED, n)
@@ -87,4 +87,9 @@ object Notifications {
         } else {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
         }
+
+    /** The business's main colour when BookedUp sent one, else the app's own. */
+    private fun brandColor(context: Context): Int =
+        Store.get(context).look?.let { android.graphics.Color.parseColor(it.accent) }
+            ?: ContextCompat.getColor(context, R.color.brand)
 }

@@ -9,8 +9,9 @@ import java.net.URISyntaxException
 /**
  * The BookedUp server contract, as pure functions (no Android APIs) so it can be unit tested.
  *
- *  - POST {server}/api/texter/pair            {"code","device_name"} -> {"key","business","server"}
- *  - GET  {server}/api/shortcut/outbox?key=&device=android -> {"messages":[{id,phone,body}],"count","note"}
+ *  - POST {server}/api/texter/pair            {"code","device_name"} -> {"key","business","server","look"}
+ *  - GET  {server}/api/shortcut/outbox?key=&device=android -> {"messages":[{id,phone,body}],"count","note","look"}
+ *    "look" is the business's colours and heading font (null = keep the app's own pink).
  *  - POST {server}/api/shortcut/report?key=   {"results":[{id,ok,error?}]} -> {"ok":true}
  *  - POST {server}/api/texter/unpair?key=     -> {"ok":true} (403 if the key is already gone)
  *  - GET  {server}/texter/latest.json         {"versionCode","versionName","url","notes"}
@@ -25,9 +26,29 @@ object Protocol {
         val messages: List<OutboxMessage>,
         val invalidIds: List<Long>,
         val note: String?,
+        /** True when the server sent "look" at all (it may be null: back to the app's own colours). */
+        val hasLook: Boolean = false,
+        val look: Look? = null,
     )
 
-    data class Pairing(val key: String, val business: String, val server: String)
+    data class Pairing(val key: String, val business: String, val server: String, val look: Look? = null)
+
+    /** The business's look from BookedUp (Customize look), as #RRGGBB colours. */
+    data class Look(
+        val dark: Boolean,
+        val accent: String, val onAccent: String, val accentText: String,
+        val bg: String, val surface: String, val ink: String, val muted: String, val border: String,
+        val tint: String, val tintInk: String,
+        val font: String, val fontUpper: Boolean, val fontUrl: String,
+    ) {
+        fun toJson(): String = JSONObject()
+            .put("mode", if (dark) "dark" else "light")
+            .put("accent", accent).put("on_accent", onAccent).put("accent_text", accentText)
+            .put("bg", bg).put("surface", surface).put("ink", ink).put("muted", muted).put("border", border)
+            .put("tint", tint).put("tint_ink", tintInk)
+            .put("font", font).put("font_upper", fontUpper).put("font_url", fontUrl)
+            .toString()
+    }
 
     data class Latest(val versionCode: Int, val versionName: String, val url: String, val notes: String)
 
@@ -52,7 +73,35 @@ object Protocol {
             else messages += OutboxMessage(id, phone, body)
         }
         val note = root.optStringOrNull("note")?.trim()?.takeIf { it.isNotEmpty() }
-        return Outbox(messages, invalid, note)
+        return Outbox(messages, invalid, note, hasLook = root.has("look"), look = parseLook(root.optJSONObject("look")))
+    }
+
+    // ---------------------------------------------------------------- look
+
+    private val HEX = Regex("#[0-9A-Fa-f]{6}")
+    private val FONT_KEY = Regex("[a-z]{1,20}")
+
+    /** A look from the server, or null if it's missing or anything in it is malformed. */
+    fun parseLook(o: JSONObject?): Look? {
+        if (o == null) return null
+        fun hex(name: String): String? = o.optStringOrNull(name)?.trim()?.takeIf { HEX.matches(it) }?.uppercase()
+        val font = o.optStringOrNull("font")?.trim()?.takeIf { FONT_KEY.matches(it) } ?: ""
+        val url = o.optStringOrNull("font_url")?.trim()?.takeIf { isHttpsUrl(it) } ?: ""
+        return Look(
+            dark = o.optStringOrNull("mode") == "dark",
+            accent = hex("accent") ?: return null, onAccent = hex("on_accent") ?: return null,
+            accentText = hex("accent_text") ?: return null,
+            bg = hex("bg") ?: return null, surface = hex("surface") ?: return null, ink = hex("ink") ?: return null,
+            muted = hex("muted") ?: return null, border = hex("border") ?: return null,
+            tint = hex("tint") ?: return null, tintInk = hex("tint_ink") ?: return null,
+            font = font, fontUpper = o.optBoolean("font_upper", false), fontUrl = if (font.isEmpty()) "" else url,
+        )
+    }
+
+    fun parseLookJson(json: String?): Look? = try {
+        if (json.isNullOrBlank()) null else parseLook(JSONObject(json))
+    } catch (_: JSONException) {
+        null
     }
 
     /** Accepts a JSON number or a numeric string. */
@@ -112,7 +161,7 @@ object Protocol {
         val business = o.optStringOrNull("business")?.trim()?.takeIf { it.isNotEmpty() }
             ?: "your business"
         val server = normalizeServer(o.optStringOrNull("server")) ?: requestedServer
-        return Pairing(key, business, server)
+        return Pairing(key, business, server, parseLook(o.optJSONObject("look")))
     }
 
     const val DEFAULT_SERVER = "https://app.paradoxdatasystems.com"
